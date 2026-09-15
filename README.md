@@ -1,225 +1,150 @@
-<p align="center">
-  <img src="docs/assets/logo.png" alt="Lavarel" width="400">
-</p>
+# Lavarel Fullstack Generator
 
-<h1 align="center">🚀 Lavarel Fullstack Generator</h1>
+Starter kit e gerador de módulos CRUD para aplicações Laravel 10 e Vue 3. Um escopo em JSON descreve o módulo; templates `.lvt` produzem arquivos de backend e frontend em uma área de saída para revisão e integração manual.
 
-<p align="center">
-  <strong>Framework completo para criar aplicações Laravel + Vue 3</strong><br>
-  Gere módulos CRUD completos com um comando. Backend + Frontend integrados automaticamente.
-</p>
+[Documentação publicada](https://leonardo-matheus.github.io/Lavarel-Fullstack-Generator/)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Laravel-10.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
-  <img src="https://img.shields.io/badge/Vue-3.x-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white" alt="Vue">
-  <img src="https://img.shields.io/badge/Quasar-2.x-1976D2?style=for-the-badge&logo=quasar&logoColor=white" alt="Quasar">
-  <img src="https://img.shields.io/badge/Naive_UI-2.x-18A058?style=for-the-badge" alt="Naive UI">
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License">
-</p>
+## O que o projeto inclui
 
-<p align="center">
-  <a href="https://leonardo-matheus.github.io/Lavarel-Fullstack-Generator/">📖 Documentação</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-componentes">Componentes</a>
-</p>
+- API Laravel com autenticação via Sanctum;
+- registro central de módulos e rotas CRUD dinâmicas;
+- gerador por linha de comando baseado em escopos JSON;
+- frontend Vue 3 com Quasar, Pinia e Naive UI;
+- interface para editar escopos;
+- módulos administrativos de usuários, papéis, permissões, metadados e notificações;
+- componentes reutilizáveis de formulário, tabela e navegação.
 
----
+## Fluxo do gerador
 
-## ✨ Features
-
-- 🔧 **Gerador de Módulos** - Crie CRUD completo com um comando
-- 🎨 **20+ Componentes** - Biblioteca completa com Naive UI
-- 🌙 **Dark Mode** - Suporte nativo a tema escuro
-- 🔐 **Autenticação** - Laravel Sanctum com roles e permissões
-- 📱 **100% Responsivo** - Mobile-first design
-- 💳 **Credit Card** - Componente com detecção de bandeira e banco
-- 📊 **Formatação BR** - CPF, CNPJ, telefone, moeda automático
-
----
-
-## 🚀 Quick Start
-
-```bash
-# Backend
-cp .env.example .env
-composer install
-php artisan key:generate
-touch database/database.sqlite   # ou configure MySQL no .env
-php artisan migrate --seed
-
-# Frontend
-cd ui && npm install
-
-# Executar (2 terminais)
-php artisan serve              # http://localhost:8000
-cd ui && npx quasar dev        # http://localhost:8080
+```text
+generator/scopes/<escopo>.json
+             +
+generator/template/{api,ui}/*.lvt
+             ↓
+php artisan Lavarel-generate --scope=<escopo>
+             ↓
+generator/output/<escopo>{Model,Model_H,Migration,Controller,Repository,UI}
+             ↓
+revisão e integração manual na aplicação
 ```
 
-**Login:** `boss@mail.com` / `password`
+Na implementação atual, o comando gera:
+
+- model, model auxiliar, migration, controller e repository para a API;
+- páginas de listagem, formulário e detalhe para a UI;
+- arquivo Markdown com requisitos derivados do escopo.
+
+## Arquitetura e decisões observáveis
+
+- **Escopos declarativos:** entidades, campos e relações ficam em JSON. Isso torna a entrada do gerador inspecionável e versionável, mas exige manter o schema aceito pelo serviço.
+- **Templates separados do código gerado:** arquivos `.lvt` concentram o formato da saída. Alterações nos templates afetam gerações futuras e precisam ser verificadas contra os componentes existentes.
+- **Saída intermediária:** os arquivos são gravados em `generator/output`, sem sobrescrever diretamente a aplicação. A integração passa a exigir revisão e cópia manual.
+- **Registro central de módulos:** `config/lv_modules.php` define módulos e permite ao backend registrar rotas CRUD de forma uniforme. Adicionar um módulo requer sincronizar configuração, classes e interface.
+- **Repositório compartilhado:** o trait `StandardRepo` concentra operações recorrentes de persistência. Isso reduz repetição, enquanto vincula módulos ao mesmo contrato de consulta e resposta.
 
 ## Stack
 
-- **Backend:** Laravel 10, Sanctum, SQLite/MySQL
-- **Frontend:** Vue 3, Quasar 2, Pinia
+### Backend
 
-## Estrutura
+- PHP 8.1 ou superior;
+- Laravel 10;
+- Laravel Sanctum;
+- Composer;
+- PHPUnit 10.
 
-```
-app/
-├── Http/Controllers/API/    # REST endpoints
-├── Models/                  # Eloquent (*_H.php = helpers)
-├── Repositories/            # Query abstraction
-├── Services/                # Business logic
-└── Traits/                  # Shared behaviors
+### Frontend
 
-generator/
-├── scopes/*.json            # Definições dos módulos
-└── template/                # Templates de código
-    ├── api/                 # Controller, Model, Migration, Repository
-    └── ui/                  # Index, Form, Detail (Vue)
+- Vue 3 e Quasar CLI;
+- Quasar 2;
+- Pinia;
+- Naive UI;
+- Axios.
 
-ui/src/
-├── components/
-│   ├── core/                # Layout: TopBar, SideNav, Notif
-│   ├── globals/             # Páginas de erro (401, 403)
-│   └── Lavarel/             # UI Kit: LvTable, LvInput, LvBtn...
-├── layouts/                 # MainLayout, Login
-├── pages/                   # Telas por módulo
-├── services/                # Api.js, Helper.js, Handler.js
-└── store/                   # Pinia (GlobalStore)
-```
+## Instalação local
 
-## Gerador
-
-### 1. Criar scope JSON
-
-`generator/scopes/products.json`:
-```json
-[{
-  "name": "Products",
-  "column": [
-    { "name": "id", "type": "bigIncrements", "attributes": ["index"] },
-    { "name": "name", "type": "string" },
-    { "name": "price", "type": "double", "length": 10, "length2": 2 },
-    { "name": "category_id", "type": "unsignedBigInteger",
-      "belongsTo": { "model": "Categories", "name": "Category" }
-    }
-  ]
-}]
-```
-
-### 2. Gerar
+### Backend
 
 ```bash
-php artisan lv:generate --scope=products
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
 ```
 
-### 3. Registrar
+O `.env.example` está preparado para MySQL local com banco `laravel`. Ajuste conexão e credenciais antes de executar as migrations.
 
-`config/lv_modules.php`:
-```php
-return [
-    "Users", "Roles", /* ... */
-    "Products",  // novo
-];
-```
-
-### 4. Migrar
+### Frontend
 
 ```bash
-php artisan migrate
+cd ui
+npm install
+npx quasar dev
 ```
 
-## Tipos de Coluna
+## Gerar um módulo
 
-| Tipo | Uso |
-|------|-----|
-| `bigIncrements` | PK auto-increment |
-| `string` | VARCHAR(255) |
-| `text` | Texto longo |
-| `double` | Decimal (`length`, `length2`) |
-| `boolean` | 0/1 |
-| `enum` | Lista fixa (`enum_list: [...]`) |
-| `dateTime` | Timestamp |
-| `unsignedBigInteger` | FK (com `belongsTo`) |
+Use um escopo existente em `generator/scopes`:
 
-## API
-
-### Auth
-```
-POST /api/app/login     { email, password } → { token }
-Header: Authorization: Bearer {token}
+```bash
+php artisan Lavarel-generate --scope=base
 ```
 
-### CRUD (por módulo)
-```
-GET    /api/{module}           Listar
-GET    /api/{module}/{id}      Detalhe
-POST   /api/{module}           Criar
-PUT    /api/{module}/{id}      Atualizar
-PUT    /api/{module}/delete    Soft delete (batch)
-PUT    /api/{module}/restore   Restaurar (batch)
+A opção curta também está disponível:
+
+```bash
+php artisan Lavarel-generate --s=base
 ```
 
-### Usuário
+Revise os arquivos em `generator/output` antes de integrá-los ao backend ou ao frontend. Os exemplos de escopo no repositório servem como referência do formato esperado.
+
+## API modular
+
+Os módulos habilitados em `config/lv_modules.php` recebem rotas padronizadas para listar, consultar, criar, atualizar, excluir logicamente e restaurar registros. As rotas de módulo ficam sob autenticação Sanctum.
+
+A interface de gerenciamento de escopos expõe endpoints próprios para ler e gravar as definições JSON. Ela deve ser usada em ambiente controlado de desenvolvimento, pois altera os artefatos de entrada do gerador.
+
+## Build e implantação da interface
+
+O repositório contém o comando Artisan `Lavarel-deploy`, responsável por copiar o build da UI para a aplicação Laravel e preparar a rota correspondente. Gere o frontend antes de executá-lo:
+
+```bash
+cd ui
+npx quasar build
+cd ..
+php artisan Lavarel-deploy
 ```
-GET /api/me                    Perfil
-GET /api/me/permissions        Permissões
-GET /api/me/notifications      Notificações
+
+Revise o resultado no diretório `public` e a configuração de rota antes da publicação.
+
+## Testes e qualidade
+
+```bash
+php artisan test
 ```
 
-## 🎨 Componentes UI (Lavarel Kit)
+A suíte versionada contém apenas os testes de exemplo criados pelo Laravel e não cobre o comportamento do gerador, o registro dinâmico de módulos ou os fluxos CRUD.
 
-| Componente | Descrição |
-|------------|-----------|
-| `LvInput` | Input com validação, modos: text, number, currency, date |
-| `LvSelect` | Select com busca, múltipla seleção e ajax |
-| `LvBtn` | Botão com variantes: soft, flat, outlined, loading |
-| `LvTable` | Tabela com paginação, busca, ordenação |
-| `LvCard` | Card com header, footer e slots |
-| `LvModal` | Modal com header, conteúdo e footer |
-| `LvContainer` | Container flex com layout responsivo |
-| `LvDisplayer` | Exibidor com formatação automática (CPF, CNPJ, moeda) |
-| `LvAvatar` | Avatar com imagem ou iniciais automáticas |
-| `LvBadge` | Badge para notificações e contadores |
-| `LvTag` | Tag/chip com tipos e ações |
-| `LvProgress` | Barra de progresso linear ou circular |
-| `LvDivider` | Separador horizontal ou vertical |
-| `LvEmpty` | Estado vazio para listas |
-| `LvSkeleton` | Skeleton loading placeholder |
-| `LvTooltip` | Tooltip responsivo com tipos |
-| `LvCreditCard` | Cartão de crédito com detecção de bandeira e banco BR |
+No frontend:
 
----
+```bash
+cd ui
+npm run lint
+npm run format
+```
 
-## 📸 Screenshots
+O script `npm test` atual é apenas um placeholder e não executa testes.
 
-<p align="center">
-  <img src="docs/assets/screenshot-dark.png" alt="Dark Mode" width="45%">
-  <img src="docs/assets/screenshot-light.png" alt="Light Mode" width="45%">
-</p>
+## Limitações atuais
 
----
+- a saída do gerador requer integração manual;
+- não há validação automatizada cobrindo o código gerado;
+- os escopos são editáveis por endpoints da aplicação e pressupõem um ambiente de desenvolvimento controlado;
+- dados e contas criados pelo seeder são exemplos e devem ser revistos antes de qualquer uso fora do ambiente local;
+- o frontend combina Quasar e Naive UI, ampliando a superfície de dependências e estilos a manter.
 
-## 🤝 Contribuindo
+## Autoria e licença
 
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues e pull requests.
+Desenvolvido por [Leonardo Matheus](https://github.com/leonardo-matheus).
 
-1. Fork o projeto
-2. Crie sua feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
----
-
-## 📝 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
-
-<p align="center">
-  Feito com ❤️ por <a href="https://github.com/leonardo-matheus">Leonardo Matheus</a>
-</p>
+O `composer.json` declara licença MIT. O repositório ainda não contém um arquivo `LICENSE` com os termos completos.
